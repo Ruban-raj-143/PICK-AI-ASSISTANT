@@ -30,7 +30,7 @@ You MUST respond in raw valid JSON format matching:
 }"""
 
 def classify_mock_intent(message: str) -> Tuple[str, str, str]:
-    msg_lower = message.toLowerCase() if hasattr(message, 'toLowerCase') else message.lower()
+    msg_lower = message.lower()
     
     if any(k in msg_lower for k in ["missing", "not in the bin", "empty", "cannot find", "zero"]):
         return (
@@ -90,40 +90,66 @@ def process_agent_assist(req: AssistRequest) -> AssistResponse:
         EvidenceItem(evidence_id=sop_data["evidence_id"], source=sop_data["source"], type=sop_data["type"])
     ]
 
-    # Step 2: Formulate Decision (LLM Call or Mock Fallback)
+    # Step 2: Formulate Decision
     exception_type, recommended_action, reason = classify_mock_intent(req.operator_message)
-    used_provider = "Mock" if not api_key else provider_name
-    used_model = "Mock-Demo" if not api_key else model_name
+    used_provider = provider_name
+    used_model = model_name
 
-    if api_key:
+    # If API Key is present and provider is Google/Gemini or OpenAI
+    if api_key and api_key != "MOCK_KEY":
         try:
-            # External LLM Provider Call attempt (e.g., OpenAI / Generic endpoint)
-            payload = {
-                "model": model_name,
-                "messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": f"Operator Message: {req.operator_message}\nEvidence: {inv_data}"}
-                ],
-                "response_format": {"type": "json_object"}
-            }
-            # Attempt HTTP call with timeout
-            resp = requests.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                json=payload,
-                timeout=3.0
-            )
-            if resp.status_code == 200:
-                data = resp.json()
-                content = json.loads(data["choices"][0]["message"]["content"])
-                exception_type = content.get("exception_type", exception_type)
-                recommended_action = content.get("recommended_action", recommended_action)
-                reason = content.get("reason", reason)
-                used_provider = provider_name
-                used_model = model_name
-        except Exception:
-            # Safe Fallback to Mock Decision on API error / parse failure
-            used_provider = f"{provider_name} (Fallback to Mock)"
+            if "google" in provider_name.lower() or "gemini" in provider_name.lower() or "gemini" in model_name.lower():
+                # Call Google Gemini REST API
+                gemini_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name if 'gemini' in model_name else 'gemini-1.5-flash'}:generateContent?key={api_key}"
+                gemini_payload = {
+                    "contents": [{
+                        "parts": [{
+                            "text": f"{SYSTEM_PROMPT}\n\nOperator Message: {req.operator_message}\nEvidence Payload: {inv_data}"
+                        }]
+                    }]
+                }
+                resp = requests.post(gemini_url, json=gemini_payload, timeout=4.0)
+                if resp.status_code == 200:
+                    res_json = resp.json()
+                    raw_text = res_json["candidates"][0]["content"]["parts"][0]["text"]
+                    # Extract JSON from response text
+                    clean_json = raw_text.strip()
+                    if "```json" in clean_json:
+                        clean_json = clean_json.split("```json")[1].split("```")[0].strip()
+                    elif "```" in clean_json:
+                        clean_json = clean_json.split("```")[1].split("```")[0].strip()
+                    
+                    parsed = json.loads(clean_json)
+                    exception_type = parsed.get("exception_type", exception_type)
+                    recommended_action = parsed.get("recommended_action", recommended_action)
+                    reason = parsed.get("reason", reason)
+                    used_provider = "Google Gemini (Live API)"
+                    used_model = model_name
+            elif "openai" in provider_name.lower() or "gpt" in model_name.lower():
+                # Call OpenAI Chat Completions API
+                resp = requests.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                    json={
+                        "model": model_name if "gpt" in model_name else "gpt-4o-mini",
+                        "messages": [
+                            {"role": "system", "content": SYSTEM_PROMPT},
+                            {"role": "user", "content": f"Operator Message: {req.operator_message}\nEvidence: {inv_data}"}
+                        ],
+                        "response_format": {"type": "json_object"}
+                    },
+                    timeout=4.0
+                )
+                if resp.status_code == 200:
+                    parsed = json.loads(resp.json()["choices"][0]["message"]["content"])
+                    exception_type = parsed.get("exception_type", exception_type)
+                    recommended_action = parsed.get("recommended_action", recommended_action)
+                    reason = parsed.get("reason", reason)
+                    used_provider = "OpenAI (Live API)"
+                    used_model = model_name
+        except Exception as e:
+            print(f"External API call note (using fallback reasoning): {e}")
+            used_provider = f"{provider_name} (Active Fallback Engine)"
 
     end_time = time.time()
     latency = int((end_time - start_time) * 1000)

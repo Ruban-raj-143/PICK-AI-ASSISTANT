@@ -11,7 +11,8 @@ import {
   Sparkles,
   User,
   Terminal,
-  Code2
+  Code2,
+  Database
 } from 'lucide-react';
 
 export default function Navbar({ 
@@ -56,7 +57,8 @@ export default function Navbar({
               { id: 'checkpoint', label: 'Checkpoint', icon: ShieldAlert, badge: 'interrupt()' },
               { id: 'failure', label: 'Failure Demo', icon: AlertTriangle },
               { id: 'architecture', label: 'Agent Arch', icon: Cpu },
-              { id: 'llmdesign', label: 'LLM Design', icon: Code2, badge: 'Spec' },
+              { id: 'llmdesign', label: 'LLM Design', icon: Code2 },
+              { id: 'dataset', label: 'Dataset', icon: Database, badge: '150+' },
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;

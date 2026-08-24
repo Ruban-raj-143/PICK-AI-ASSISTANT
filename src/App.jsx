@@ -10,6 +10,7 @@ import HumanCheckpointPage from './components/pages/HumanCheckpointPage';
 import FailureRecoveryPage from './components/pages/FailureRecoveryPage';
 import AgentArchitecturePage from './components/pages/AgentArchitecturePage';
 import LlmDesignPage from './components/pages/LlmDesignPage';
+import DatasetViewerPage from './components/pages/DatasetViewerPage';
 
 // Engine & State
 import { createInitialState, runAgentInvestigation, resumeAfterInterrupt } from './services/agentEngine';
@@ -166,6 +167,12 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'dataset' && (
+          <DatasetViewerPage 
+            agentState={agentState}
+          />
+        )}
+
         {/* Global Agent State Drawer */}
         <AgentStateDrawer agentState={agentState} />
 
@@ -175,15 +182,15 @@ export default function App() {
       <footer className="border-t border-slate-800 bg-slate-950 py-4 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div>
-            <strong>PickAssist AI</strong> • Evidence-Grounded LLM Agent Prototype
+            <strong>PickAssist AI</strong> • Evidence-Grounded LLM Agent Prototype & Dataset Suite
           </div>
           <div className="flex items-center space-x-3 text-slate-400 font-mono text-[11px]">
             <span>Operator: OP-1042</span>
             <span>•</span>
             <span>Station: P-07</span>
             <span>•</span>
-            <button onClick={() => setActiveTab('llmdesign')} className="text-cyan-400 hover:underline">
-              LLM Design Spec
+            <button onClick={() => setActiveTab('dataset')} className="text-cyan-400 hover:underline">
+              150+ Records Dataset
             </button>
           </div>
         </div>

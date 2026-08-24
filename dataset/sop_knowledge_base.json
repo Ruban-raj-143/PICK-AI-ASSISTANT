@@ -1,0 +1,58 @@
+[
+  {
+    "code": "SOP-INV-204",
+    "category": "QUANTITY_MISMATCH",
+    "title": "Quantity Mismatch in Pick Bin Protocol",
+    "steps": [
+      "Re-scan bin barcode plate to confirm exact system location.",
+      "Check adjacent bins (left, right, tier directly below).",
+      "Confirm physical quantity present in bin.",
+      "Log exact physical quantity found in system.",
+      "Dispatch automated cycle count task."
+    ]
+  },
+  {
+    "code": "SOP-INV-101",
+    "category": "MISSING_ITEM",
+    "title": "Zero Inventory / Missing Item Protocol",
+    "steps": [
+      "Verify bin address plate on shelf matches terminal display.",
+      "Inspect surrounding bins for displaced product.",
+      "Log 'Item Missing' exception in PickAssist AI.",
+      "Trigger reserve stock buffer transfer."
+    ]
+  },
+  {
+    "code": "SOP-DEV-302",
+    "category": "BARCODE_ISSUE",
+    "title": "Unreadable Barcode / Scanner Scan Failure",
+    "steps": [
+      "Ensure scanner optical lens is clean.",
+      "Scan secondary UPC barcode on package.",
+      "Perform manual keypad entry of SKU.",
+      "Apply yellow 'Re-label Required' sticker to bin."
+    ]
+  },
+  {
+    "code": "SOP-QA-409",
+    "category": "DAMAGED_ITEM",
+    "title": "Damaged Packaging & Product Protocol",
+    "steps": [
+      "Do NOT place damaged item into pick tote.",
+      "Place item into aisle Damage Hold bin.",
+      "Log 'Damaged Item' exception in operator assistant.",
+      "System will assign replacement pick from alternate bin."
+    ]
+  },
+  {
+    "code": "SOP-INV-210",
+    "category": "WRONG_ITEM",
+    "title": "Bin Mix / Wrong Product Line Protocol",
+    "steps": [
+      "Do NOT scan incorrect packaging SKU.",
+      "Check if correct item is hidden underneath wrong stock.",
+      "Flag bin as 'Bin Contaminated'.",
+      "Place mislocated item into aisle return tote."
+    ]
+  }
+]
