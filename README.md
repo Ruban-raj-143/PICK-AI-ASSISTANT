@@ -1,6 +1,12 @@
 # PickAssist AI — Evidence-Grounded LLM Agent for Pick Centre Operators
 
-**PickAssist AI** is an evidence-grounded AI copilot designed for e-commerce fulfillment pick-centre operators. It features a **React Frontend**, a **FastAPI Middleware Backend**, a **Deterministic Tool Suite**, and an explicit **LangGraph `interrupt()` Action Boundary Checkpoint**.
+**PickAssist AI** is an evidence-grounded AI copilot designed for e-commerce fulfillment pick-centre operators. It features a **React Frontend**, a **FastAPI Middleware Backend**, a **Deterministic Tool Suite**, an explicit **LangGraph `interrupt()` Action Boundary Checkpoint**, and a complete **Master UI/UX System Design Blueprint**.
+
+---
+
+## 🎨 Master UI/UX System Design Blueprint
+
+![PickAssist AI Master UI/UX Design](docs/pickassist_ui_ux_design.png)
 
 ---
 
@@ -29,6 +35,7 @@ Operator Confirmation Gate -> Deterministic Execution
 ---
 
 ## ⚡ Key Architectural Features
+- **Master UI/UX Blueprint Poster**: Integrated high-resolution master design system overview.
 - **Evidence-Grounded Reasoning**: LLM decisions are strictly backed by deterministic tool outputs (WMS stock ledgers, audit history, SOP RAG).
 - **Strict Separation**: Clean UI demarcation between **OBSERVED FACTS** (ground truth) and **PROPOSED DESIGN** (AI recommendation).
 - **ONE LLM Decision**: Single conceptual classification step preventing cascading LLM loops.
@@ -83,29 +90,29 @@ Try sending these queries in the AI Assistant chat or using the quick action but
 ## 📁 Repository Structure
 ```
 PICK AI/
+├── docs/
+│   ├── pickassist_ui_ux_design.png   # Master UI/UX System Design Image
+│   ├── problem-statement.md
+│   ├── agent-design.md
+│   ├── architecture.md
+│   └── PickAssist_AI_Project_Report.pdf
+│
+├── public/
+│   └── pickassist_ui_ux_design.png   # Web App asset
+│
 ├── backend/
 │   ├── app.py                 # FastAPI application server (POST /api/agent/assist)
 │   ├── agent/
-│   │   ├── state.py           # Pydantic request/response & state schemas
+│   │   ├── state.py           # Pydantic Request/Response & State models
 │   │   ├── decision.py        # LLM reasoning & fallback decision engine
 │   │   ├── tools.py           # Deterministic backend tool suite
 │   │   └── graph.py           # LangGraph node topology
 │   ├── .env.example
 │   └── requirements.txt
 │
-├── agent/
-│   ├── graph/state.py         # Python LangGraph state reference
-│   ├── tools/mock_tools.py    # Python reference tools
-│   └── prompts/system_prompt.txt
-│
-├── docs/
-│   ├── problem-statement.md
-│   ├── agent-design.md
-│   ├── architecture.md
-│   └── PickAssist_AI_Project_Report.pdf
-│
 ├── src/                       # React Frontend Application
 │   ├── components/
+│   │   ├── pages/            # 9 Frontend Pages (Dashboard, Assistant, Evidence, Checkpoint, Failure, Arch, LLM Design, Dataset, UI/UX Design)
 │   ├── services/
 │   │   ├── agentEngine.js     # API bridge & client state engine
 │   │   └── deterministicTools.js

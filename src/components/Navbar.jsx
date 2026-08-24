@@ -12,7 +12,8 @@ import {
   User,
   Terminal,
   Code2,
-  Database
+  Database,
+  Layout
 } from 'lucide-react';
 
 export default function Navbar({ 
@@ -58,7 +59,8 @@ export default function Navbar({
               { id: 'failure', label: 'Failure Demo', icon: AlertTriangle },
               { id: 'architecture', label: 'Agent Arch', icon: Cpu },
               { id: 'llmdesign', label: 'LLM Design', icon: Code2 },
-              { id: 'dataset', label: 'Dataset', icon: Database, badge: '150+' },
+              { id: 'dataset', label: 'Dataset', icon: Database },
+              { id: 'uiuxdesign', label: 'UI/UX Design', icon: Layout, badge: 'Master' },
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
