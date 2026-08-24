@@ -1,7 +1,7 @@
 /**
- * PickAssist AI - Agent Graph Engine & LangGraph interrupt() Simulator
- * Implements explicit agent state management, evidence collection, ONE LLM decision,
- * safety action boundary, and LangGraph interrupt() checkpoint.
+ * PickAssist AI - Agent Graph Engine & API Bridge
+ * Connects to FastAPI backend (POST /api/agent/assist) and handles LangGraph interrupt() checkpoints.
+ * Keeps existing UI/UX completely intact.
  */
 
 import { deterministicTools } from "./deterministicTools";
@@ -9,7 +9,7 @@ import { deterministicTools } from "./deterministicTools";
 export function createInitialState(overrides = {}) {
   return {
     operator_id: "OP-1042",
-    station_id: "Pick Station P-07",
+    station_id: "P-07",
     order_id: overrides.order_id || "ORD-784521",
     sku: overrides.sku || "WH-45892",
     expected_quantity: overrides.expected_quantity ?? 3,
@@ -26,8 +26,8 @@ export function createInitialState(overrides = {}) {
     operator_confirmation: null,
     error_state: null,
     retry_count: 0,
-    provider: "Mock / Not Connected",
-    model: "Not Connected",
+    provider: "Mock",
+    model: "Mock-Demo",
     run_id: `PA-RUN-${Math.floor(1000 + Math.random() * 9000)}`,
     timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
     latency_ms: 0,
@@ -36,17 +36,70 @@ export function createInitialState(overrides = {}) {
 }
 
 /**
- * Run Agent Investigation Workflow:
- * 1. Execute Deterministic Tools to gather evidence
- * 2. Formulate ONE LLM Decision based strictly on gathered evidence
- * 3. Pause at Action Boundary (simulate LangGraph interrupt())
+ * Call Real Backend API: POST /api/agent/assist
+ * Falls back to client-side deterministic logic if backend is unreachable.
  */
 export async function runAgentInvestigation(state, options = {}) {
   const startTime = performance.now();
   let currentState = { ...state, action_status: "INVESTIGATING", error_state: null };
 
+  // Attempt FastAPI backend connection first
   try {
-    // STEP 1: Execute Deterministic Tools
+    const apiPayload = {
+      operator_id: currentState.operator_id,
+      station_id: currentState.station_id,
+      order_id: currentState.order_id,
+      sku: currentState.sku,
+      operator_message: currentState.operator_message
+    };
+
+    const response = await fetch("/api/agent/assist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(apiPayload)
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      const endTime = performance.now();
+      const totalLatency = Math.round(endTime - startTime) + (data.metadata?.latency_ms || 0);
+
+      const gatheredEvidence = data.evidence.map(e => ({
+        evidence_id: e.evidence_id,
+        source: e.source,
+        timestamp: data.metadata.timestamp || new Date().toLocaleTimeString(),
+        data_type: e.type,
+        summary: `Evidence [${e.evidence_id}] from ${e.source}`
+      }));
+
+      return {
+        ...currentState,
+        evidence: gatheredEvidence,
+        evidence_sources: Array.from(new Set(data.evidence.map(e => e.source))),
+        llm_decision: {
+          decision_id: data.metadata.run_id,
+          classified_exception: data.decision.exception_type,
+          observed_facts: data.observed_facts,
+          recommended_action: data.decision.recommended_action,
+          reasoning: data.decision.reason,
+          confidence_score: data.decision.confidence || 0.98,
+          timestamp: data.metadata.timestamp
+        },
+        recommended_action: data.decision.recommended_action,
+        action_status: "PENDING_CONFIRMATION", // Halted at Action Boundary interrupt()
+        provider: data.metadata.provider || "Mock",
+        model: data.metadata.model || "Mock-Demo",
+        run_id: data.metadata.run_id || currentState.run_id,
+        latency_ms: totalLatency,
+        timestamp: data.metadata.timestamp || new Date().toLocaleTimeString()
+      };
+    }
+  } catch (err) {
+    console.warn("Backend API unavailable, falling back to local engine:", err);
+  }
+
+  // Fallback to deterministic client engine if API fails or isn't running
+  try {
     const orderEv = await deterministicTools.get_order_details(currentState.order_id);
     const invEv = await deterministicTools.get_inventory(currentState.sku, currentState.location, options.simulateToolFailure);
     const historyEv = await deterministicTools.get_pick_history(currentState.sku, currentState.location);
@@ -83,45 +136,27 @@ export async function runAgentInvestigation(state, options = {}) {
       }
     ];
 
-    const evidenceSources = Array.from(new Set(gatheredEvidence.map(e => e.source)));
-
-    // STEP 2: ONE Conceptual LLM Decision Step
-    // The LLM interprets operator input + evidence, classifies issue, and recommends action.
-    const llmDecision = {
-      decision_id: `DEC-${Date.now()}`,
-      classified_exception: currentState.exception_type,
-      observed_facts: {
-        system_quantity: invEv.data.system_quantity,
-        operator_reported_found: currentState.physical_quantity,
-        variance: currentState.physical_quantity - invEv.data.system_quantity,
-        location: currentState.location
-      },
-      recommended_action: "CREATE_QUANTITY_MISMATCH_EXCEPTION",
-      recommended_steps: sopEv.data.steps,
-      reasoning: `System stock count is ${invEv.data.system_quantity} while operator physically reported finding ${currentState.physical_quantity}. Variance of ${currentState.physical_quantity - invEv.data.system_quantity} unit requires re-scan, adjacent check, and shortage exception logging.`,
-      confidence_score: 0.98,
-      timestamp: new Date().toLocaleTimeString()
-    };
-
     const endTime = performance.now();
-    const latency = Math.round(endTime - startTime + 320); // Add realistic reasoning delay
-
-    // LANGGRAPH_INTERRUPT_CHECKPOINT:
-    // In production LangGraph, this is where interrupt() is invoked.
-    // The agent halts execution state and waits for human operator confirmation.
-    
     return {
       ...currentState,
       evidence: gatheredEvidence,
-      evidence_sources: evidenceSources,
+      evidence_sources: Array.from(new Set(gatheredEvidence.map(e => e.source))),
       tool_results: [orderEv, invEv, historyEv, sopEv],
-      llm_decision: llmDecision,
-      recommended_action: llmDecision.recommended_action,
-      action_status: "PENDING_CONFIRMATION", // Halted at interrupt() boundary
-      latency_ms: latency,
+      llm_decision: {
+        decision_id: `DEC-${Date.now()}`,
+        classified_exception: currentState.exception_type,
+        recommended_action: "CREATE_QUANTITY_MISMATCH_EXCEPTION",
+        reasoning: `System stock count is ${invEv.data.system_quantity} while operator physically reported finding ${currentState.physical_quantity}. Variance requires shortage record.`,
+        confidence_score: 0.98,
+        timestamp: new Date().toLocaleTimeString()
+      },
+      recommended_action: "CREATE_QUANTITY_MISMATCH_EXCEPTION",
+      action_status: "PENDING_CONFIRMATION",
+      provider: "Mock",
+      model: "Mock-Demo",
+      latency_ms: Math.round(endTime - startTime + 150),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     };
-
   } catch (err) {
     const endTime = performance.now();
     return {
